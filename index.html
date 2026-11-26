@@ -547,7 +547,8 @@ $('btnHist').onclick = cargarHist;
 $('irHoja').onclick = () => $('colPrev').scrollIntoView({ behavior: 'smooth' });
 
 // ===== Sincronización (Google Sheets / Apps Script) =====
-function urlSync() { return (localStorage.getItem(LSURL) || '').trim(); }
+const URL_FIJA = 'https://script.google.com/macros/s/AKfycbzj2ovWqGv6JkihCcJO0xoX29MCfALaoH76JLRwRXJ-qkQMp-DACGf8fdvtseRop6Xi/exec';
+function urlSync() { const v = localStorage.getItem(LSURL); return (v === null ? URL_FIJA : v).trim(); }
 function estadoSync(txt, cls) { const s = $('sync'); s.textContent = txt; s.className = cls || ''; }
 async function post(obj) {
   const r = await fetch(urlSync(), { method: 'POST', body: JSON.stringify(obj) });
