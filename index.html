@@ -87,7 +87,8 @@ dialog { border:0; border-radius:12px; max-width: 520px; width: 92vw; }
       <button class="sec chico" id="btnBorrarTodo">Borrar todo</button>
     </div>
     <div id="contador" style="margin-top:8px"></div>
-    <div id="lista"></div>
+    <button class="sec" id="btnSolapa" style="width:100%;margin-top:8px;font-weight:700">✏ Editar carteles ▾</button>
+    <div id="lista" style="display:none"></div>
   </section>
 
   <section style="margin-top:12px" id="hist">
@@ -350,6 +351,7 @@ function cambio(redibujarLista) {
 // ===== Lista de carteles =====
 const $ = id => document.getElementById(id);
 function pintarContador() {
+  if ($('lista').style.display === 'none') $('btnSolapa').textContent = `✏ Editar carteles (${estado.cards.length}) ▾`;
   const total = estado.cards.reduce((a, c) => a + (c.cant || 1), 0);
   const nH = Math.max(1, Math.ceil(total / 25));
   const el = $('contador');
@@ -446,7 +448,7 @@ function pintarPrev() {
       if (k < 0 || k >= celdas.length) return;
       const card = celdas[k];
       const el = document.querySelector(`.card[data-id="${card.id}"]`);
-      if (el) { document.querySelectorAll('.card.marcada').forEach(x => x.classList.remove('marcada')); el.classList.add('marcada'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.querySelector('.nom').focus({ preventScroll: true }); }
+      if (el) { abrirSolapa(true); document.querySelectorAll('.card.marcada').forEach(x => x.classList.remove('marcada')); el.classList.add('marcada'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.querySelector('.nom').focus({ preventScroll: true }); }
     };
   });
 }
@@ -463,6 +465,16 @@ async function descargar(h) {
   cv.width = cv.height = 0;
 }
 
+// ===== Solapa de edición =====
+function abrirSolapa(abrir) {
+  const L = $('lista'), b = $('btnSolapa');
+  L.style.display = abrir ? '' : 'none';
+  const n = estado.cards.length;
+  b.textContent = abrir ? `✏ Ocultar carteles ▴` : `✏ Editar carteles (${n}) ▾`;
+}
+$('btnSolapa').onclick = () => abrirSolapa($('lista').style.display === 'none');
+function irAHoja() { setTimeout(() => $('colPrev').scrollIntoView({ behavior: 'smooth', block: 'start' }), 450); }
+
 // ===== Botones =====
 function deTexto(t) { return HP.parsear(t).map(c => ({ ...c, id: nuevoId() })); }
 $('btnReemplazar').onclick = () => {
@@ -474,10 +486,10 @@ $('btnReemplazar').onclick = () => {
     return;
   }
   delete $('btnReemplazar').dataset.ok; $('btnReemplazar').textContent = 'Usar esta lista';
-  estado.cards = n; $('pegar').value = ''; cambio(true);
+  estado.cards = n; $('pegar').value = ''; abrirSolapa(false); cambio(true); irAHoja();
 };
-$('btnAgregar').onclick = () => { const n = deTexto($('pegar').value); if (!n.length) return; estado.cards.push(...n); $('pegar').value = ''; cambio(true); };
-$('btnNuevo').onclick = () => { estado.cards.push({ id: nuevoId(), nombre: [], precios: [], cant: 1, esB: false, modo: 'auto' }); cambio(true); const u = $('lista').lastChild; u.scrollIntoView({ block: 'center' }); u.querySelector('.nom').focus(); };
+$('btnAgregar').onclick = () => { const n = deTexto($('pegar').value); if (!n.length) return; estado.cards.push(...n); $('pegar').value = ''; abrirSolapa(false); cambio(true); irAHoja(); };
+$('btnNuevo').onclick = () => { estado.cards.push({ id: nuevoId(), nombre: [], precios: [], cant: 1, esB: false, modo: 'auto' }); abrirSolapa(true); cambio(true); const u = $('lista').lastChild; u.scrollIntoView({ block: 'center' }); u.querySelector('.nom').focus(); };
 $('btnBorrarTodo').onclick = e => {
   const b = e.target;
   if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = '¿Seguro? Tocá de nuevo'; setTimeout(() => { delete b.dataset.ok; b.textContent = 'Borrar todo'; }, 4000); return; }
@@ -526,7 +538,7 @@ function guardarHistLocal(e) {
 }
 async function cargarHist() {
   let h = [];
-  if (urlSync()) { try { const r = await (await fetch(urlSync() + '?action=historial')).json(); if (r.ok) h = r.historial; } catch (e) {} }
+  if (urlSync()) { try { const r = await (await fetch(urlSync() + '?action=historial')).json(); if (r.ok && Array.isArray(r.historial)) h = r.historial; } catch (e) {} }
   if (!h.length) { try { h = JSON.parse(localStorage.getItem('hp25_hist')) || []; } catch (e) {} }
   const L = $('histLista');
   if (!h.length) { L.textContent = 'Todavía no hay hojas guardadas.'; return; }
